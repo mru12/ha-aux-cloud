@@ -119,10 +119,10 @@
         "name": "Ambient Temperature"
       },
       "water_tank_temperature": {
-        "name": "Hot Water Tank Temperature"
+        "name": "Hot water tank temperature"
       },
       "hot_water_temperature": {
-        "name": "Hot Water Temperature"
+        "name": "Hot water setpoint"
       },
       "ac_temperature": {
         "name": "AC Temperature"
@@ -135,20 +135,146 @@
       },
       "energy_today": {
         "name": "Energy Today"
+      },
+      "hp_heating_capacity": {
+        "name": "Output power"
+      },
+      "hp_power_consumption": {
+        "name": "Power consumption"
+      },
+      "hp_cop": {
+        "name": "COP"
+      },
+      "hp_avg_heating_capacity": {
+        "name": "Average output power (1 h)"
+      },
+      "hp_avg_power_consumption": {
+        "name": "Average power consumption (1 h)"
+      },
+      "hp_avg_cop": {
+        "name": "Average COP (1 h)"
+      },
+      "hp_energy_total": {
+        "name": "Energy consumption - total"
+      },
+      "hp_energy_heating": {
+        "name": "Energy consumption - heating"
+      },
+      "hp_energy_cooling": {
+        "name": "Energy consumption - cooling"
+      },
+      "hp_energy_hot_water": {
+        "name": "Energy consumption - hot water"
+      },
+      "hp_energy_backup_heater": {
+        "name": "Energy consumption - water module heater"
+      },
+      "hp_energy_tank_heater": {
+        "name": "Energy consumption - tank heater"
+      },
+      "hp_energy_water_pump": {
+        "name": "Energy consumption - water pump"
+      },
+      "hp_outdoor_temperature": {
+        "name": "Outdoor temperature"
+      },
+      "hp_operation": {
+        "name": "Operation",
+        "state": {
+          "heating": "Space heating",
+          "hot_water": "Hot water",
+          "defrost": "Defrost"
+        }
+      },
+      "hp_zone1_water_setpoint": {
+        "name": "Heating setpoint"
+      },
+      "hp_curve9_cold_outdoor": {
+        "name": "Curve TYPE-9 cold point outdoor temperature"
+      },
+      "hp_curve9_cold_water": {
+        "name": "Curve TYPE-9 cold point water temperature"
+      },
+      "hp_curve9_warm_outdoor": {
+        "name": "Curve TYPE-9 warm point outdoor temperature"
+      },
+      "hp_curve9_warm_water": {
+        "name": "Curve TYPE-9 warm point water temperature"
+      },
+      "hp_error_code": {
+        "name": "Error code"
+      },
+      "hp_operating_mode": {
+        "name": "hp_mode (raw)"
+      },
+      "hp_priority": {
+        "name": "prio (raw)"
+      },
+      "hp_key_states_6": {
+        "name": "key_states_6 (raw)"
+      },
+      "hp_manual_heating_setpoint": {
+        "name": "Manual heating setpoint"
+      },
+      "hp_power_heating": {
+        "name": "Power consumption - heating"
+      },
+      "hp_power_hot_water": {
+        "name": "Power consumption - hot water"
+      },
+      "hp_supply_temperature": {
+        "name": "Supply water temperature"
+      },
+      "hp_return_temperature": {
+        "name": "Return water temperature"
+      },
+      "hp_zone1_room_temperature": {
+        "name": "Controller temperature"
+      },
+      "hp_water_flow": {
+        "name": "Water flow"
+      },
+      "hp_compressor_frequency": {
+        "name": "Compressor frequency"
+      },
+      "hp_compressor_current": {
+        "name": "Compressor current"
+      },
+      "hp_power_heater": {
+        "name": "Power consumption - backup heater"
       }
     },
     "water_heater": {
       "aux_water": {
-        "name": "Water Heater"
+        "name": "Domestic hot water"
       }
     },
     "climate": {
       "aux_heater": {
-        "name": "Heater",
+        "name": "Central heating",
         "state": {
           "off": "Off",
           "heat": "Heating",
           "cool": "Cooling"
+        },
+        "state_attributes": {
+          "heating_curve": {
+            "name": "Heating curve",
+            "state": {
+              "off": "Off",
+              "type_1": "TYPE-1",
+              "type_2": "TYPE-2",
+              "type_3": "TYPE-3",
+              "type_4": "TYPE-4",
+              "type_5": "TYPE-5",
+              "type_6": "TYPE-6",
+              "type_7": "TYPE-7",
+              "type_8": "TYPE-8"
+            }
+          },
+          "curve_water_target": {
+            "name": "Curve water target"
+          }
         }
       },
       "aux_ac": {
@@ -200,13 +326,13 @@
         "name": "AC Power"
       },
       "aux_hp_power": {
-        "name": "Heat Pump Heater Power"
+        "name": "Central heating power"
       },
       "aux_water_power": {
-        "name": "Water Heater Power"
+        "name": "Hot water power"
       },
       "aux_fast_hotwater": {
-        "name": "Fast Hot Water"
+        "name": "Fast hot water"
       },
       "aux_aux_heat": {
         "name": "Auxiliary Heat"

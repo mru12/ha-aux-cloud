@@ -61,6 +61,101 @@
       },
       "water_tank_temperature": {
         "default": "mdi:thermometer-water"
+      },
+      "hp_heating_capacity": {
+        "default": "mdi:heat-wave"
+      },
+      "hp_power_consumption": {
+        "default": "mdi:flash"
+      },
+      "hp_cop": {
+        "default": "mdi:gauge"
+      },
+      "hp_avg_heating_capacity": {
+        "default": "mdi:heat-wave"
+      },
+      "hp_avg_power_consumption": {
+        "default": "mdi:flash-outline"
+      },
+      "hp_avg_cop": {
+        "default": "mdi:gauge-low"
+      },
+      "hp_energy_total": {
+        "default": "mdi:lightning-bolt"
+      },
+      "hp_energy_heating": {
+        "default": "mdi:radiator"
+      },
+      "hp_energy_cooling": {
+        "default": "mdi:snowflake"
+      },
+      "hp_energy_hot_water": {
+        "default": "mdi:water-boiler"
+      },
+      "hp_energy_backup_heater": {
+        "default": "mdi:heating-coil"
+      },
+      "hp_energy_tank_heater": {
+        "default": "mdi:heating-coil"
+      },
+      "hp_energy_water_pump": {
+        "default": "mdi:pump"
+      },
+      "hp_outdoor_temperature": {
+        "default": "mdi:home-thermometer-outline"
+      },
+      "hp_operation": {
+        "default": "mdi:heat-pump",
+        "state": {
+          "heating": "mdi:radiator",
+          "hot_water": "mdi:water-boiler",
+          "defrost": "mdi:snowflake-melt"
+        }
+      },
+      "hp_zone1_water_setpoint": {
+        "default": "mdi:radiator"
+      },
+      "hp_error_code": {
+        "default": "mdi:alert-circle-outline"
+      },
+      "hp_operating_mode": {
+        "default": "mdi:cog"
+      },
+      "hp_priority": {
+        "default": "mdi:priority-high"
+      },
+      "hp_key_states_6": {
+        "default": "mdi:numeric"
+      },
+      "hp_manual_heating_setpoint": {
+        "default": "mdi:radiator"
+      },
+      "hp_power_heating": {
+        "default": "mdi:radiator"
+      },
+      "hp_power_hot_water": {
+        "default": "mdi:water-boiler"
+      },
+      "hp_supply_temperature": {
+        "default": "mdi:thermometer-chevron-up"
+      },
+      "hp_return_temperature": {
+        "default": "mdi:thermometer-chevron-down"
+      },
+      "hp_zone1_room_temperature": {
+        "default": "mdi:thermometer"
+      },
+      "hp_water_flow": {
+        "default": "mdi:pump"
+      },
+      "hp_compressor_frequency": {
+        "default": "mdi:sine-wave"
+      },
+      "hp_compressor_current": {
+        "default": "mdi:current-ac"
+      },
+      "hp_power_heater": {
+        "default": "mdi:heating-coil"
       }
     },
     "switch": {

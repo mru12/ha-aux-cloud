@@ -107,6 +107,103 @@ HP_WATER_FAST_HOTWATER = "hp_fast_hotwater"
 HP_WATER_FAST_HOTWATER_ON = {HP_WATER_FAST_HOTWATER: 1}
 HP_WATER_FAST_HOTWATER_OFF = {HP_WATER_FAST_HOTWATER: 0}
 
+# Heat pump (protocol v3+) telemetry. The relay pushes these values; powers are
+# in 0.01 kW, COP values in 0.01 and energy counters in whole kWh.
+HP_HEATING_CAPACITY = "machine_ability"
+HP_POWER_CONSUMPTION = "consume_effi"
+HP_COP = "energy_effi_ratio"
+HP_AVG_HEATING_CAPACITY = "av_ability_one_hour"
+HP_AVG_POWER_CONSUMPTION = "av_effi_one_hour"
+HP_AVG_COP = "av_ratio_one_hour"
+HP_ENERGY_TOTAL = "current_total_elec_num"
+HP_ENERGY_HEATING = "hot_total_elec_num"
+HP_ENERGY_COOLING = "cold_total_elec_num"
+HP_ENERGY_HOT_WATER = "hotwater_total_elec_num"
+HP_ENERGY_BACKUP_HEATER = "watermodule_heat_total_elec_num"
+HP_ENERGY_TANK_HEATER = "watertank_heat_total_elec_num"
+HP_ENERGY_WATER_PUMP = "water_pump_use_elec_num"
+HP_ZONE2_POWER = "ac_pwr2"
+HP_ZONE2_TEMPERATURE_TARGET = "ac_temp2"
+HP_OPERATING_MODE = "hp_mode"
+HP_PRIORITY = "prio"
+HP_KEY_STATES = "key_states"
+HP_KEY_STATES_6 = "key_states_6"
+HP_ERROR_CODE = "ac_errcode2"
+HP_SOFTWARE_VERSION = "softversion"
+HP_HARDWARE_VERSION = "hardversion"
+# Values decoded from the packed key_states snapshot (not cloud parameter names).
+HP_OUTDOOR_TEMPERATURE = "hp_outdoor_temp"
+HP_ZONE1_WATER_SETPOINT = "hp_zone1_water_setpoint"
+HP_OPERATION = "hp_operation"
+HP_COMMON_STATES = "common_states"
+HP_SUPPLY_TEMPERATURE = "hp_supply_temp"
+HP_RETURN_TEMPERATURE = "hp_return_temp"
+HP_WATER_FLOW = "hp_water_flow"
+HP_COMPRESSOR_FREQUENCY = "hp_compressor_frequency"
+HP_COMPRESSOR_CURRENT = "hp_compressor_current"
+HP_ZONE1_ROOM_TEMPERATURE = "hp_zone1_room_temp"
+# Installer/curve settings block; only the user-defined curve (TYPE-9) bytes are decoded.
+HP_PARAMS_OPERATE = "params_operate"
+HP_CURVE9_COLD_OUTDOOR = "hp_curve9_cold_outdoor"
+HP_CURVE9_COLD_WATER = "hp_curve9_cold_water"
+HP_CURVE9_WARM_OUTDOOR = "hp_curve9_warm_outdoor"
+HP_CURVE9_WARM_WATER = "hp_curve9_warm_water"
+# params_operate byte offsets, matched against the AUX app on 2026-12-14:
+# factory -5 -> 35 / +7 -> 28 became -9 -> 46 / +13 -> 31 in one save.
+_PO_CURVE9_BYTES = {
+    HP_CURVE9_COLD_WATER: 45,
+    HP_CURVE9_WARM_WATER: 46,
+    HP_CURVE9_COLD_OUTDOOR: 47,
+    HP_CURVE9_WARM_OUTDOOR: 48,
+}
+HP_POWER_HEATING = "hp_power_heating"
+HP_POWER_HOT_WATER = "hp_power_hot_water"
+# Key kept from the earlier estimate so the entity keeps its id and history.
+HP_POWER_HEATER = "hp_power_heater_estimate"
+# Live status blobs that the relay does not push; polled over HTTP instead.
+HP_STATUS_QUERY = ("ver", HP_KEY_STATES, HP_COMMON_STATES)
+
+HP_OPERATION_HEATING = "heating"
+HP_OPERATION_HOT_WATER = "hot_water"
+HP_OPERATION_DEFROST = "defrost"
+HP_OPERATIONS = (HP_OPERATION_HEATING, HP_OPERATION_HOT_WATER, HP_OPERATION_DEFROST)
+
+# key_states bytes 10-11 read 75.0 while the compressor is held at minimum for
+# about three minutes after a hot-water cycle. It is not a target the unit
+# regulates to, so it must not be reported as the heating setpoint.
+HP_SETPOINT_LOCK_SENTINEL = 75.0
+
+# key_states byte 7: low two bits select the circuit, bit 7 is set while the
+# backup heater (IBH) runs. Byte 8 bit 5 is set for the whole defrost (reverse
+# cycle). The heater usually joins 2-3 minutes into a defrost, once the water
+# leaving the plate exchanger drops below 18 C, and stays on until it is back
+# above 23 C, i.e. slightly past the end of the defrost.
+_KS7_HEATER = 0x80
+_KS7_CIRCUIT_MASK = 0x03
+_KS7_CIRCUITS = {1: HP_OPERATION_HEATING, 2: HP_OPERATION_HOT_WATER}
+_KS8_DEFROST = 0x20
+# key_states byte 6: heating (0x08) and hot-water (0x01) demand bits. During a
+# valve changeover both or neither are set for a few seconds.
+_KS6_HEATING = 0x08
+_KS6_HOT_WATER = 0x01
+
+# Legacy heat-pump parameters that v3 devices replace with packed hex values
+# (eco, mute, hp_auto_wtemp) or do not report at all. Their entities would stay
+# unknown and send commands in the legacy format, so they are not created.
+HP_V3_UNSUPPORTED_PARAMS = frozenset(
+    (AUX_ECOMODE, HP_QUIET_MODE, HP_HEATER_AUTO_WATER_TEMP, AUX_ERROR_FLAG)
+)
+
+HP_V3_ENERGY_PARAMS = (
+    HP_ENERGY_TOTAL,
+    HP_ENERGY_HEATING,
+    HP_ENERGY_COOLING,
+    HP_ENERGY_HOT_WATER,
+    HP_ENERGY_BACKUP_HEATER,
+    HP_ENERGY_TANK_HEATER,
+    HP_ENERGY_WATER_PUMP,
+)
+
 HEAT_PUMP_PRODUCT_IDS = ("000000000000000000000000c3aa0000",)
 
 STANDARD_AC_PRODUCT_IDS = (
@@ -231,9 +328,10 @@ VRV_FAN_SPEEDS = (1, 2, 3)
 
 V3_HEAT_PUMP_QUERIES = (
     ("ver",),
-    ("ver", "key_states", "common_states"),
+    HP_STATUS_QUERY,
     ("ver", "hp_auto_wtemp", "water_tank_dif", "eco"),
     ("ver", "mute"),
+    ("ver", HP_PARAMS_OPERATE),
 )
 
 
@@ -480,6 +578,312 @@ def decode_v3_hp_tank_temp_from_key_states(key_states_hex: str) -> int | None:
         return int(temp_c) * 10
     except ValueError:
         return None
+
+
+def _key_states_bytes(params: Mapping[str, Any]) -> bytes | None:
+    """Return the raw v3 key_states snapshot, if the cloud supplied one."""
+    value = params.get(HP_KEY_STATES)
+    if not isinstance(value, str) or not value:
+        return None
+    try:
+        return bytes.fromhex(value)
+    except ValueError:
+        return None
+
+
+def decode_v3_hp_outdoor_temperature(params: Mapping[str, Any]) -> int | None:
+    """Decode the outdoor temperature (whole Celsius) from key_states byte 0."""
+    raw = _key_states_bytes(params)
+    if raw is None or len(raw) < 1:
+        return None
+    temp_c = raw[0] - 32
+    return temp_c if -40 <= temp_c <= 60 else None
+
+
+def decode_v3_hp_zone1_water_setpoint(params: Mapping[str, Any]) -> float | None:
+    """Decode the raw key_states bytes 10-11 (C).
+
+    Only while space heating is this the effective water setpoint (the weather
+    curve value when active). During a hot-water cycle it shows the manual
+    ac_temp, and HP_SETPOINT_LOCK_SENTINEL during the post-cycle compressor lock.
+    """
+    raw = _key_states_bytes(params)
+    if raw is None or len(raw) < 12:
+        return None
+    value = int.from_bytes(raw[10:12], "little")
+    return value / 10 if 0 < value <= 900 else None
+
+
+def has_v3_hp_key_states(params: Mapping[str, Any]) -> bool:
+    """Return whether the cloud supplied a usable key_states snapshot."""
+    raw = _key_states_bytes(params)
+    return raw is not None and len(raw) >= 12
+
+
+def decode_v3_hp_operation(params: Mapping[str, Any]) -> str | None:
+    """Decode what the unit is doing from key_states bytes 7 and 8.
+
+    Byte 7 reads 0x15 for space heating and 0x16 for the hot-water tank (0x95
+    with the backup heater on); a defrost only shows in byte 8.
+    """
+    raw = _key_states_bytes(params)
+    if raw is None or len(raw) < 8:
+        return None
+    if len(raw) > 8 and raw[8] & _KS8_DEFROST:
+        return HP_OPERATION_DEFROST
+    return _KS7_CIRCUITS.get(raw[7] & _KS7_CIRCUIT_MASK)
+
+
+def decode_v3_hp_heater_running(params: Mapping[str, Any]) -> bool | None:
+    """Return whether the backup heater runs (key_states byte 7 bit 7)."""
+    raw = _key_states_bytes(params)
+    if raw is None or len(raw) < 8:
+        return None
+    return bool(raw[7] & _KS7_HEATER)
+
+
+def decode_v3_hp_circuit(params: Mapping[str, Any]) -> str | None:
+    """Decode which circuit the unit serves (also valid while defrosting)."""
+    raw = _key_states_bytes(params)
+    if raw is None or len(raw) < 8:
+        return None
+    return _KS7_CIRCUITS.get(raw[7] & _KS7_CIRCUIT_MASK)
+
+
+def is_v3_hp_switching(params: Mapping[str, Any]) -> bool:
+    """Return True while key_states byte 6 shows a circuit changeover."""
+    raw = _key_states_bytes(params)
+    if raw is None or len(raw) < 7:
+        return False
+    demand = raw[6] & (_KS6_HEATING | _KS6_HOT_WATER)
+    return demand not in (_KS6_HEATING, _KS6_HOT_WATER)
+
+
+# Packed temperatures are whole degrees stored as value + 32; -99 (sensor not
+# fitted) therefore arrives as 189. Offsets and byte positions were matched
+# against the service screens of the AUX app.
+_TEMP_OFFSET = 32
+_TEMP_ABSENT = (-99 + _TEMP_OFFSET) & 0xFF
+# common_states byte positions.
+_CS_SUPPLY = 2  # water leaving the unit, after the backup heater
+_CS_RETURN = 4
+_CS_FLOW = 10  # 0.01 m3/h
+_CS_COMPRESSOR_FREQUENCY = 14  # Hz, running (byte 18 holds the target)
+_CS_COMPRESSOR_CURRENT = 17  # 0.25 A, reported in whole amps
+_CS_MIN_LENGTH = 43
+# key_states byte 1: zone 1 room temperature (wired controller sensor).
+_KS_ROOM = 1
+
+
+def _packed_temperature(raw: int) -> int | None:
+    """Decode a value + 32 packed temperature, None when the sensor is absent."""
+    if raw == _TEMP_ABSENT:
+        return None
+    temp_c = raw - _TEMP_OFFSET
+    return temp_c if -40 <= temp_c <= 100 else None
+
+
+def _common_states_bytes(params: Mapping[str, Any]) -> bytes | None:
+    """Return the raw v3 common_states snapshot, if usable."""
+    value = params.get(HP_COMMON_STATES)
+    if not isinstance(value, str) or not value:
+        return None
+    try:
+        raw = bytes.fromhex(value)
+    except ValueError:
+        return None
+    return raw if len(raw) >= _CS_MIN_LENGTH else None
+
+
+def decode_v3_hp_supply_temperature(params: Mapping[str, Any]) -> int | None:
+    """Decode the water temperature leaving the unit (C)."""
+    raw = _common_states_bytes(params)
+    return _packed_temperature(raw[_CS_SUPPLY]) if raw else None
+
+
+def decode_v3_hp_return_temperature(params: Mapping[str, Any]) -> int | None:
+    """Decode the water temperature returning to the unit (C)."""
+    raw = _common_states_bytes(params)
+    return _packed_temperature(raw[_CS_RETURN]) if raw else None
+
+
+def decode_v3_hp_water_flow(params: Mapping[str, Any]) -> float | None:
+    """Decode the water flow (m3/h)."""
+    raw = _common_states_bytes(params)
+    return raw[_CS_FLOW] / 100 if raw else None
+
+
+def decode_v3_hp_compressor_frequency(params: Mapping[str, Any]) -> int | None:
+    """Decode the running compressor frequency (Hz)."""
+    raw = _common_states_bytes(params)
+    return raw[_CS_COMPRESSOR_FREQUENCY] if raw else None
+
+
+def decode_v3_hp_compressor_current(params: Mapping[str, Any]) -> float | None:
+    """Decode the compressor current (A)."""
+    raw = _common_states_bytes(params)
+    return raw[_CS_COMPRESSOR_CURRENT] / 4 if raw else None
+
+
+# common_states byte 43: backup heater stages switched on, bit 0 and bit 1,
+# with these nominal powers on 9 kW heaters.
+_CS_HEATER_STAGES = 43
+HP_HEATER_STAGES_KW = (3.0, 6.0)
+# The unit's own power reading rises by about 0.95x the nominal stage power
+# (8.55 kW for both stages of a 9 kW heater).
+HP_HEATER_DRAW_FACTOR = 0.95
+_HEATER_STAGE_TOTALS = sorted(
+    {
+        sum(kw for bit, kw in enumerate(HP_HEATER_STAGES_KW) if mask & (1 << bit))
+        for mask in range(1, 1 << len(HP_HEATER_STAGES_KW))
+    }
+)
+# A stage switching shows up as a step of at least this much between two power
+# pushes no more than _HEATER_MAX_GAP_S apart; the compressor ramps far slower.
+_HEATER_STEP_KW = 2.5
+_HEATER_MAX_GAP_S = 30.0
+
+
+def decode_v3_hp_heater_stages(params: Mapping[str, Any]) -> float | None:
+    """Return the nominal kW of the backup heater stages switched on."""
+    raw = _common_states_bytes(params)
+    if raw is None or len(raw) <= _CS_HEATER_STAGES:
+        return None
+    bits = raw[_CS_HEATER_STAGES]
+    return sum(kw for bit, kw in enumerate(HP_HEATER_STAGES_KW) if bits & (1 << bit))
+
+
+def _nearest_heater_stages(step_kw: float) -> float:
+    """Return the stage combination whose draw best matches a power step."""
+    nominal = abs(step_kw) / HP_HEATER_DRAW_FACTOR
+    return min(_HEATER_STAGE_TOTALS, key=lambda total: abs(total - nominal))
+
+
+class HeatPumpHeaterTracker:
+    """Follow the backup heater stages between status polls.
+
+    Whether the heater runs arrives with every push (key_states). The stage bits
+    (common_states) only come with the status poll, so in between a whole-stage
+    step in the pushed power reading is taken as a stage switching.
+    """
+
+    def __init__(self) -> None:
+        """Start with the heater state unknown."""
+        self.running: bool | None = None
+        self.stages_kw = 0.0
+        self._power: tuple[float, float] | None = None
+        self._common_states: Any = None
+
+    @property
+    def power_kw(self) -> float | None:
+        """Return the heater's electrical draw, None until its state is known."""
+        if self.running is None:
+            return None
+        return round(self.stages_kw * HP_HEATER_DRAW_FACTOR, 2)
+
+    def update(
+        self, params: Mapping[str, Any], power_kw: float | None, now: float
+    ) -> None:
+        """Feed one device snapshot; now is a monotonic time in seconds."""
+        step = self._power_step(power_kw, now)
+        polled = None
+        common_states = params.get(HP_COMMON_STATES)
+        if common_states != self._common_states:
+            self._common_states = common_states
+            polled = decode_v3_hp_heater_stages(params)
+        running = decode_v3_hp_heater_running(params)
+        if running is None:
+            return
+        if not running:
+            self.stages_kw = 0.0
+        elif polled:
+            self.stages_kw = polled
+        elif not self.running:
+            # Switched on before the next poll: size it from the power step.
+            # Without one, assume every stage, as at the start of each defrost.
+            if step is not None and step >= _HEATER_STEP_KW:
+                self.stages_kw = _nearest_heater_stages(step)
+            else:
+                self.stages_kw = _HEATER_STAGE_TOTALS[-1]
+        elif step is not None and abs(step) >= _HEATER_STEP_KW:
+            change = _nearest_heater_stages(step)
+            stages = self.stages_kw + (change if step > 0 else -change)
+            self.stages_kw = min(
+                max(stages, _HEATER_STAGE_TOTALS[0]), _HEATER_STAGE_TOTALS[-1]
+            )
+        self.running = running
+
+    def _power_step(self, power_kw: float | None, now: float) -> float | None:
+        """Return the change since the previous reading if it was recent."""
+        if power_kw is None:
+            return None
+        last = self._power
+        if last is not None and power_kw == last[1]:
+            return None
+        self._power = (now, power_kw)
+        if last is None or now - last[0] > _HEATER_MAX_GAP_S:
+            return None
+        return power_kw - last[1]
+
+
+def decode_v3_hp_zone1_room_temperature(params: Mapping[str, Any]) -> int | None:
+    """Decode the zone 1 room temperature from key_states byte 1 (C)."""
+    raw = _key_states_bytes(params)
+    if raw is None or len(raw) <= _KS_ROOM:
+        return None
+    return _packed_temperature(raw[_KS_ROOM])
+
+
+def decode_v3_hp_heating_curve(params: Mapping[str, Any]) -> int | None:
+    """Decode the weather-compensation curve used for space heating.
+
+    v3 units pack hp_auto_wtemp as heating (enabled, type, timer) followed by
+    the same for cooling. Returns the curve type (1-8 for TYPE-1..TYPE-8),
+    0 when heating follows the manual setpoint, None when unknown. The type
+    byte was matched against the app; enabled = 1 is inferred.
+    """
+    value = params.get(HP_HEATER_AUTO_WATER_TEMP)
+    if not isinstance(value, str):
+        return None
+    try:
+        raw = bytes.fromhex(value)
+    except ValueError:
+        return None
+    if len(raw) < 2 or raw[0] not in (0, 1):
+        return None
+    return raw[1] if raw[0] == 1 else 0
+
+
+def decode_v3_hp_curve9(params: Mapping[str, Any], key: str) -> int | None:
+    """Decode one point of the user-defined heating curve (TYPE-9), in C.
+
+    Outdoor temperatures are signed bytes; water temperatures are plain bytes.
+    """
+    value = params.get(HP_PARAMS_OPERATE)
+    index = _PO_CURVE9_BYTES.get(key)
+    if not isinstance(value, str) or index is None:
+        return None
+    try:
+        raw = bytes.fromhex(value)
+    except ValueError:
+        return None
+    if len(raw) <= index:
+        return None
+    byte = raw[index]
+    return byte - 256 if byte > 127 else byte
+
+
+def decode_v3_hp_error_code(params: Mapping[str, Any]) -> str | None:
+    """Decode the ASCII error code carried after the ac_errcode2 prefix byte."""
+    value = params.get(HP_ERROR_CODE)
+    if not isinstance(value, str) or len(value) < 4:
+        return None
+    try:
+        raw = bytes.fromhex(value)
+    except ValueError:
+        return value
+    text = raw[1:].decode("ascii", errors="replace").strip("\x00 ")
+    return text if text.isprintable() and text else value
 
 
 def normalize_device_params(device: AuxDevice) -> None:

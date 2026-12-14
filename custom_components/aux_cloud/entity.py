@@ -22,7 +22,7 @@ from .api import AuxApiError
 from .api.models import AuxDevice
 from .const import DOMAIN, MANUFACTURER
 from .coordinator import AuxCloudCoordinator
-from .devices import get_device_profile
+from .devices import HP_V3_UNSUPPORTED_PARAMS, get_device_profile, is_v3_heat_pump
 from .identifiers import collision_safe_entity_unique_id, device_identifier
 
 
@@ -32,6 +32,8 @@ def supported_entity_descriptions[DescriptionT: EntityDescription](
     """Return entity descriptions backed by the device product profile."""
     profile = get_device_profile(device)
     supported_params = {*profile.params, *profile.special_params}
+    if is_v3_heat_pump(device):
+        supported_params -= HP_V3_UNSUPPORTED_PARAMS
     return [
         description
         for description in descriptions

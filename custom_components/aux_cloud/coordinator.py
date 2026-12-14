@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
+import dataclasses
 import logging
 from datetime import timedelta
 from typing import Any
@@ -15,6 +16,7 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import update_coordinator
+from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
 from .api import (
@@ -32,7 +34,17 @@ from .const import (
     DOMAIN,
     TOPOLOGY_SCAN_INTERVAL_MINUTES,
 )
-from .devices import DeviceType, get_device_profile, normalize_device_params
+from .devices import (
+    HP_COMMON_STATES,
+    HP_HARDWARE_VERSION,
+    HP_SOFTWARE_VERSION,
+    HP_STATUS_QUERY,
+    DeviceType,
+    get_device_profile,
+    is_v3_heat_pump,
+    normalize_device_params,
+)
+from .identifiers import device_identifier
 from .state import (
     AccountState,
     CoordinatorData,
@@ -47,6 +59,12 @@ _UpdateFailedUnreachable = getattr(
 )
 
 FALLBACK_SCAN_INTERVAL = timedelta(minutes=5)
+# v3 heat pumps push energy counters and some packed states only in the relay's
+# subscription snapshot, so the subscription is renewed to keep them current.
+RELAY_SNAPSHOT_INTERVAL = timedelta(minutes=5)
+# common_states (water temperatures, flow, compressor) is never pushed live and
+# the relay's cached copy can be hours old, so it is polled over HTTP.
+STATUS_POLL_INTERVAL = timedelta(seconds=60)
 TOPOLOGY_SCAN_INTERVAL = timedelta(minutes=TOPOLOGY_SCAN_INTERVAL_MINUTES)
 _API_OUTAGE_NOTIFICATION_ID = f"{DOMAIN}_api_outage"
 _API_OUTAGE_NOTIFICATION_TITLE = "AUX/BroadLink Cloud outage"
@@ -83,6 +101,8 @@ class AuxCloudCoordinator(DataUpdateCoordinator[CoordinatorData]):
         self._websocket_task: asyncio.Task[None] | None = None
         self._websocket_degraded = False
         self._api_outage_reported = False
+        self._device_versions: dict[str, tuple[str | None, str | None]] = {}
+        self._relay_snapshot_scheduled = False
 
     @callback
     def start_realtime(self) -> None:
@@ -94,6 +114,53 @@ class AuxCloudCoordinator(DataUpdateCoordinator[CoordinatorData]):
             self._run_websocket(),
             "aux_cloud_websocket_runner",
         )
+        if not self._relay_snapshot_scheduled:
+            self._relay_snapshot_scheduled = True
+            self.config_entry.async_on_unload(
+                async_track_time_interval(
+                    self.hass,
+                    self._async_renew_relay_snapshot,
+                    RELAY_SNAPSHOT_INTERVAL,
+                    name="aux_cloud_relay_snapshot",
+                    cancel_on_shutdown=True,
+                )
+            )
+            self.config_entry.async_on_unload(
+                async_track_time_interval(
+                    self.hass,
+                    self._async_poll_status,
+                    STATUS_POLL_INTERVAL,
+                    name="aux_cloud_status_poll",
+                    cancel_on_shutdown=True,
+                )
+            )
+
+    async def _async_renew_relay_snapshot(self, _now: Any = None) -> None:
+        """Re-subscribe v3 heat pumps so the relay resends its cached snapshot."""
+        if self._websocket_degraded or not any(
+            is_v3_heat_pump(device) for device in self._state.devices
+        ):
+            return
+        try:
+            await self.api.update_realtime_devices(self._state.devices)
+        except AuxApiError as exc:
+            _LOGGER.debug("AUX relay snapshot renewal failed: %s", exc)
+
+    async def _async_poll_status(self, _now: Any = None) -> None:
+        """Fetch the live status blobs of online v3 heat pumps over HTTP."""
+        updates: list[DeviceUpdate] = []
+        for device in self._state.devices:
+            if not is_v3_heat_pump(device) or device.get("state", 1) == 0:
+                continue
+            try:
+                params = await self.api.get_device_params(device, list(HP_STATUS_QUERY))
+            except AuxApiError as exc:
+                _LOGGER.debug("AUX status poll failed: %s", exc)
+                continue
+            if params:
+                updates.append(DeviceUpdate(device["endpointId"], params))
+        if updates:
+            self._handle_websocket_updates(tuple(updates))
 
     @callback
     def _set_websocket_connected(self, connected: bool) -> None:
@@ -166,6 +233,19 @@ class AuxCloudCoordinator(DataUpdateCoordinator[CoordinatorData]):
     @callback
     def _handle_websocket_updates(self, updates: tuple[DeviceUpdate, ...]) -> None:
         """Merge one validated relay frame in one coordinator write."""
+        updates = tuple(
+            dataclasses.replace(
+                update,
+                params={
+                    key: value
+                    for key, value in update.params.items()
+                    if key != HP_COMMON_STATES
+                },
+            )
+            if update.cached and HP_COMMON_STATES in update.params
+            else update
+            for update in updates
+        )
         changed, recoveries = self._state.apply_updates(updates)
         if changed:
             self._publish_devices()
@@ -195,7 +275,43 @@ class AuxCloudCoordinator(DataUpdateCoordinator[CoordinatorData]):
         self.data = self._state.data
         self.last_update_success = True
         self.logger.debug("Manually updated %s data", self.name)
+        self._sync_device_versions()
         self.async_update_listeners()
+
+    @callback
+    def _sync_device_versions(self) -> None:
+        """Copy firmware and hardware versions reported by the relay to devices."""
+        registry: dr.DeviceRegistry | None = None
+        for endpoint_id, device in (self.data or {}).items():
+            params = device.get("params", {})
+            software = params.get(HP_SOFTWARE_VERSION)
+            hardware = params.get(HP_HARDWARE_VERSION)
+            versions = (
+                software if isinstance(software, str) and software else None,
+                hardware if isinstance(hardware, str) and hardware else None,
+            )
+            if versions == (None, None) or self._device_versions.get(
+                endpoint_id
+            ) == versions:
+                continue
+            if registry is None:
+                registry = dr.async_get(self.hass)
+            entry = next(
+                (
+                    device_entry
+                    for device_entry in dr.async_entries_for_config_entry(
+                        registry, self.config_entry.entry_id
+                    )
+                    if device_identifier(endpoint_id) in device_entry.identifiers
+                ),
+                None,
+            )
+            if entry is None:
+                continue
+            self._device_versions[endpoint_id] = versions
+            registry.async_update_device(
+                entry.id, sw_version=versions[0], hw_version=versions[1]
+            )
 
     async def _async_update_data(self) -> CoordinatorData:
         """Run an authoritative account topology and state scan."""

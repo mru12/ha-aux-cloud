@@ -18,7 +18,7 @@ from homeassistant.components.climate.const import (
     HVACMode,
 )
 from homeassistant.const import ATTR_TEMPERATURE, UnitOfTemperature
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .api.models import AuxDevice
@@ -51,10 +51,21 @@ from .devices import (
     HP_HEATER_TEMPERATURE_TARGET,
     HP_MODE_COOLING,
     HP_MODE_HEATING,
+    HP_OPERATION_DEFROST,
+    HP_OPERATION_HEATING,
+    HP_OPERATION_HOT_WATER,
+    HP_SETPOINT_LOCK_SENTINEL,
     DeviceType,
     ProductProfile,
     encode_ac_temperature_command,
     get_device_profile,
+    decode_v3_hp_compressor_frequency,
+    decode_v3_hp_heating_curve,
+    decode_v3_hp_operation,
+    decode_v3_hp_supply_temperature,
+    decode_v3_hp_zone1_water_setpoint,
+    is_v3_heat_pump,
+    is_v3_hp_switching,
 )
 from .entity import BaseEntity, setup_dynamic_entities
 
@@ -68,6 +79,7 @@ HEAT_PUMP_DESCRIPTION = ClimateEntityDescription(
     key="heat_pump_central_heating",
     translation_key="aux_heater",
 )
+_HVAC_ACTION_DEFROSTING = getattr(HVACAction, "DEFROSTING", HVACAction.HEATING)
 HVAC_ACTION_BY_MODE = {
     HVACMode.OFF: HVACAction.OFF,
     HVACMode.HEAT: HVACAction.HEATING,
@@ -176,13 +188,69 @@ class AuxHeatPumpClimateEntity(BaseEntity, ClimateEntity):
             ClimateEntityFeature.TARGET_TEMPERATURE
             | ClimateEntityFeature.TURN_ON
             | ClimateEntityFeature.TURN_OFF
-            | ClimateEntityFeature.PRESET_MODE
         )
         self._attr_hvac_modes = [HVACMode.OFF, HVACMode.HEAT, HVACMode.COOL]
         self._attr_min_temp = 0  # Minimum temperature in Celsius
         self._attr_max_temp = 64  # Maximum temperature in Celsius
         self._attr_target_temperature_step = 1
-        self._attr_preset_modes = [PRESET_NONE, PRESET_ECO]
+        # v3 heat pumps keep ECO in a packed "eco" value instead of "ecomode".
+        if not is_v3_heat_pump(self._device):
+            self._attr_supported_features |= ClimateEntityFeature.PRESET_MODE
+            self._attr_preset_modes = [PRESET_NONE, PRESET_ECO]
+        self._curve_target: float | None = None
+        self._refresh_v3_state()
+
+    def _refresh_v3_state(self) -> None:
+        """Track the curve target and hide the manual setpoint while unused.
+
+        With a heating curve the unit ignores the manual setpoint, so the
+        thermostat card shows the supply temperature without +/- buttons and
+        exposes the curve target as an attribute instead.
+        """
+        if not is_v3_heat_pump(self._device):
+            return
+        params = self._get_device_params()
+        target = decode_v3_hp_zone1_water_setpoint(params)
+        if (
+            target is not None
+            and target != HP_SETPOINT_LOCK_SENTINEL
+            and decode_v3_hp_operation(params) == HP_OPERATION_HEATING
+            and not is_v3_hp_switching(params)
+        ):
+            self._curve_target = target
+        if decode_v3_hp_heating_curve(params):
+            self._attr_supported_features &= ~ClimateEntityFeature.TARGET_TEMPERATURE
+        else:
+            self._attr_supported_features |= ClimateEntityFeature.TARGET_TEMPERATURE
+
+    @callback
+    def _handle_coordinator_update(self) -> None:
+        """Re-evaluate curve state on every coordinator publication."""
+        self._device = self.coordinator.get_device_by_endpoint_id(self._device_id) or {}
+        self._refresh_v3_state()
+        self.async_write_ha_state()
+
+    @property
+    def native_current_temperature(self) -> float | None:
+        """Return the water temperature leaving the unit (v3 only)."""
+        if not is_v3_heat_pump(self._device):
+            return None
+        value = decode_v3_hp_supply_temperature(self._get_device_params())
+        return float(value) if value is not None else None
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any] | None:
+        """Expose the heating curve and the water temperature it asks for."""
+        if not is_v3_heat_pump(self._device):
+            return None
+        curve = decode_v3_hp_heating_curve(self._get_device_params())
+        if curve is None:
+            curve_name = None
+        elif curve == 0:
+            curve_name = "off"
+        else:
+            curve_name = f"type_{curve}"
+        return {"heating_curve": curve_name, "curve_water_target": self._curve_target}
 
     @property
     def preset_mode(self) -> str | None:
@@ -204,6 +272,7 @@ class AuxHeatPumpClimateEntity(BaseEntity, ClimateEntity):
     if not hasattr(ClimateEntity, "native_temperature_unit"):
         _attr_temperature_unit = _attr_native_temperature_unit
         target_temperature = native_target_temperature
+        current_temperature = native_current_temperature
 
     @property
     def hvac_mode(self) -> HVACMode | None:
@@ -236,9 +305,21 @@ class AuxHeatPumpClimateEntity(BaseEntity, ClimateEntity):
 
     @property
     def hvac_action(self) -> HVACAction | None:
-        """Return the current HVAC action."""
+        """Return what the unit does for space heating right now."""
         mode = self.hvac_mode
-        return HVAC_ACTION_BY_MODE.get(mode) if mode is not None else None
+        if mode is None:
+            return None
+        if mode == HVACMode.HEAT and is_v3_heat_pump(self._device):
+            params = self._get_device_params()
+            operation = decode_v3_hp_operation(params)
+            if operation == HP_OPERATION_DEFROST:
+                return _HVAC_ACTION_DEFROSTING
+            if operation == HP_OPERATION_HOT_WATER:
+                return HVACAction.IDLE  # the unit serves the hot-water tank
+            if operation == HP_OPERATION_HEATING:
+                frequency = decode_v3_hp_compressor_frequency(params)
+                return HVACAction.IDLE if frequency == 0 else HVACAction.HEATING
+        return HVAC_ACTION_BY_MODE.get(mode)
 
     async def async_turn_on(self, **_kwargs: Any) -> None:
         """Turn the heat pump on."""

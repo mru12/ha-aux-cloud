@@ -119,10 +119,10 @@
         "name": "Temperatura otoczenia"
       },
       "water_tank_temperature": {
-        "name": "Temperatura zbiornika c.w.u."
+        "name": "Temperatura zasobnika CWU"
       },
       "hot_water_temperature": {
-        "name": "Temperatura ciepłej wody"
+        "name": "Zadana temperatura CWU"
       },
       "ac_temperature": {
         "name": "Temperatura klimatyzatora"
@@ -132,20 +132,146 @@
       },
       "energy_today": {
         "name": "Energia dzisiaj"
+      },
+      "hp_heating_capacity": {
+        "name": "Moc oddawana"
+      },
+      "hp_power_consumption": {
+        "name": "Pobór mocy"
+      },
+      "hp_cop": {
+        "name": "COP"
+      },
+      "hp_avg_heating_capacity": {
+        "name": "Średnia moc oddawana (1 h)"
+      },
+      "hp_avg_power_consumption": {
+        "name": "Średni pobór mocy (1 h)"
+      },
+      "hp_avg_cop": {
+        "name": "Średni COP (1 h)"
+      },
+      "hp_energy_total": {
+        "name": "Zużycie energii - łącznie"
+      },
+      "hp_energy_heating": {
+        "name": "Zużycie energii - CO"
+      },
+      "hp_energy_cooling": {
+        "name": "Zużycie energii - chłodzenie"
+      },
+      "hp_energy_hot_water": {
+        "name": "Zużycie energii - CWU"
+      },
+      "hp_energy_backup_heater": {
+        "name": "Zużycie energii - grzałka modułu wodnego"
+      },
+      "hp_energy_tank_heater": {
+        "name": "Zużycie energii - grzałka zasobnika CWU"
+      },
+      "hp_energy_water_pump": {
+        "name": "Zużycie energii - pompa obiegowa"
+      },
+      "hp_outdoor_temperature": {
+        "name": "Temperatura zewnętrzna"
+      },
+      "hp_operation": {
+        "name": "Tryb pracy",
+        "state": {
+          "heating": "CO",
+          "hot_water": "CWU",
+          "defrost": "Odszranianie"
+        }
+      },
+      "hp_zone1_water_setpoint": {
+        "name": "Zadana temperatura CO"
+      },
+      "hp_curve9_cold_outdoor": {
+        "name": "Krzywa Typ9 punkt zimny temperatura zewnętrzna"
+      },
+      "hp_curve9_cold_water": {
+        "name": "Krzywa Typ9 punkt zimny zasilanie"
+      },
+      "hp_curve9_warm_outdoor": {
+        "name": "Krzywa Typ9 punkt ciepły temperatura zewnętrzna"
+      },
+      "hp_curve9_warm_water": {
+        "name": "Krzywa Typ9 punkt ciepły zasilanie"
+      },
+      "hp_error_code": {
+        "name": "Kod błędu"
+      },
+      "hp_operating_mode": {
+        "name": "hp_mode (surowy)"
+      },
+      "hp_priority": {
+        "name": "prio (surowy)"
+      },
+      "hp_key_states_6": {
+        "name": "key_states_6 (surowy)"
+      },
+      "hp_manual_heating_setpoint": {
+        "name": "Nastawa ręczna CO"
+      },
+      "hp_power_heating": {
+        "name": "Pobór mocy - CO"
+      },
+      "hp_power_hot_water": {
+        "name": "Pobór mocy - CWU"
+      },
+      "hp_supply_temperature": {
+        "name": "Temperatura zasilania"
+      },
+      "hp_return_temperature": {
+        "name": "Temperatura powrotu"
+      },
+      "hp_zone1_room_temperature": {
+        "name": "Temperatura przy sterowniku"
+      },
+      "hp_water_flow": {
+        "name": "Przepływ wody"
+      },
+      "hp_compressor_frequency": {
+        "name": "Częstotliwość sprężarki"
+      },
+      "hp_compressor_current": {
+        "name": "Prąd sprężarki"
+      },
+      "hp_power_heater": {
+        "name": "Pobór mocy - grzałka"
       }
     },
     "water_heater": {
       "aux_water": {
-        "name": "Podgrzewacz wody"
+        "name": "Ciepła woda użytkowa"
       }
     },
     "climate": {
       "aux_heater": {
-        "name": "Grzejnik",
+        "name": "Centralne ogrzewanie",
         "state": {
           "off": "Wyłączony",
           "heat": "Ogrzewanie",
           "cool": "Chłodzenie"
+        },
+        "state_attributes": {
+          "heating_curve": {
+            "name": "Krzywa grzewcza",
+            "state": {
+              "off": "Wyłączona",
+              "type_1": "TYP-1",
+              "type_2": "TYP-2",
+              "type_3": "TYP-3",
+              "type_4": "TYP-4",
+              "type_5": "TYP-5",
+              "type_6": "TYP-6",
+              "type_7": "TYP-7",
+              "type_8": "TYP-8"
+            }
+          },
+          "curve_water_target": {
+            "name": "Temperatura wody z krzywej"
+          }
         }
       },
       "aux_ac": {
@@ -185,13 +311,13 @@
         "name": "Zasilanie klimatyzatora"
       },
       "aux_hp_power": {
-        "name": "Zasilanie pompy ciepła"
+        "name": "Zasilanie CO"
       },
       "aux_water_power": {
-        "name": "Zasilanie podgrzewacza wody"
+        "name": "Zasilanie CWU"
       },
       "aux_fast_hotwater": {
-        "name": "Szybka ciepła woda"
+        "name": "Szybkie CWU"
       },
       "aux_aux_heat": {
         "name": "Ogrzewanie pomocnicze"
