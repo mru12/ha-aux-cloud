@@ -150,11 +150,22 @@ HP_CURVE9_WARM_OUTDOOR = "hp_curve9_warm_outdoor"
 HP_CURVE9_WARM_WATER = "hp_curve9_warm_water"
 # params_operate byte offsets, matched against the AUX app on 2026-12-14:
 # factory -5 -> 35 / +7 -> 28 became -9 -> 46 / +13 -> 31 in one save.
-_PO_CURVE9_BYTES = {
+HP_CURVE9_BYTE_INDEX = {
     HP_CURVE9_COLD_WATER: 45,
     HP_CURVE9_WARM_WATER: 46,
     HP_CURVE9_COLD_OUTDOOR: 47,
     HP_CURVE9_WARM_OUTDOOR: 48,
+}
+_PO_CURVE9_BYTES = HP_CURVE9_BYTE_INDEX
+# Length of the params_operate block seen on ACHP-H12/5R2HA-M; writes refuse other sizes.
+HP_PARAMS_OPERATE_LENGTH = 204
+# Accepted ranges (C) for curve points written from Home Assistant: outdoor within
+# the unit's heating range (Tao_HMIN -25 .. Tao_HMAX 35), water within 20..60.
+HP_CURVE9_LIMITS = {
+    HP_CURVE9_COLD_OUTDOOR: (-25, 35),
+    HP_CURVE9_WARM_OUTDOOR: (-25, 35),
+    HP_CURVE9_COLD_WATER: (20, 60),
+    HP_CURVE9_WARM_WATER: (20, 60),
 }
 HP_POWER_HEATING = "hp_power_heating"
 HP_POWER_HOT_WATER = "hp_power_hot_water"
@@ -318,6 +329,7 @@ HP_WRITABLE_PARAMS = (
     HP_QUIET_MODE,
     HP_WATER_FAST_HOTWATER,
     HP_WATER_POWER,
+    HP_PARAMS_OPERATE,
 )
 
 STANDARD_AC_MODES = (0, 1, 2, 3, 4)

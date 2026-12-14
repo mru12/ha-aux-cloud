@@ -40,10 +40,6 @@ from .devices import (
     HP_COMPRESSOR_CURRENT,
     HP_COMPRESSOR_FREQUENCY,
     HP_COP,
-    HP_CURVE9_COLD_OUTDOOR,
-    HP_CURVE9_COLD_WATER,
-    HP_CURVE9_WARM_OUTDOOR,
-    HP_CURVE9_WARM_WATER,
     HP_ENERGY_BACKUP_HEATER,
     HP_ENERGY_COOLING,
     HP_ENERGY_HEATING,
@@ -79,7 +75,6 @@ from .devices import (
     decode_v3_hp_circuit,
     decode_v3_hp_compressor_current,
     decode_v3_hp_compressor_frequency,
-    decode_v3_hp_curve9,
     decode_v3_hp_error_code,
     decode_v3_hp_operation,
     decode_v3_hp_return_temperature,
@@ -237,17 +232,6 @@ def _hp_temperature(
     )
 
 
-def _hp_curve9(key: str) -> AuxSensorEntityDescription:
-    """Describe one point of the user-defined heating curve (a setting, no statistics)."""
-    return AuxSensorEntityDescription(
-        key=key,
-        translation_key=key,
-        device_class=SensorDeviceClass.TEMPERATURE,
-        native_unit_of_measurement=UnitOfTemperature.CELSIUS,
-        value_fn=lambda d: decode_v3_hp_curve9(d.get("params", {}), key),
-    )
-
-
 def _hp_circuit_power(
     key: str, translation_key: str, circuit: str
 ) -> AuxSensorEntityDescription:
@@ -329,10 +313,6 @@ HP_V3_SENSORS = (
         native_unit_of_measurement=UnitOfTemperature.CELSIUS,
         value_fn=lambda d: decode_v3_hp_zone1_water_setpoint(d.get("params", {})),
     ),
-    _hp_curve9(HP_CURVE9_COLD_OUTDOOR),
-    _hp_curve9(HP_CURVE9_COLD_WATER),
-    _hp_curve9(HP_CURVE9_WARM_OUTDOOR),
-    _hp_curve9(HP_CURVE9_WARM_WATER),
     _hp_temperature(
         HP_SUPPLY_TEMPERATURE, "hp_supply_temperature", decode_v3_hp_supply_temperature
     ),

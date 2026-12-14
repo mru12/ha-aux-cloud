@@ -189,18 +189,6 @@
       "hp_zone1_water_setpoint": {
         "name": "Heating setpoint"
       },
-      "hp_curve9_cold_outdoor": {
-        "name": "Curve TYPE-9 cold point outdoor temperature"
-      },
-      "hp_curve9_cold_water": {
-        "name": "Curve TYPE-9 cold point water temperature"
-      },
-      "hp_curve9_warm_outdoor": {
-        "name": "Curve TYPE-9 warm point outdoor temperature"
-      },
-      "hp_curve9_warm_water": {
-        "name": "Curve TYPE-9 warm point water temperature"
-      },
       "hp_error_code": {
         "name": "Error code"
       },
@@ -365,6 +353,18 @@
     "number": {
       "aux_power_limit_percentage": {
         "name": "Power Limit Percentage"
+      },
+      "hp_curve9_cold_outdoor": {
+        "name": "Curve TYPE-9 cold point outdoor temperature"
+      },
+      "hp_curve9_cold_water": {
+        "name": "Curve TYPE-9 cold point water temperature"
+      },
+      "hp_curve9_warm_outdoor": {
+        "name": "Curve TYPE-9 warm point outdoor temperature"
+      },
+      "hp_curve9_warm_water": {
+        "name": "Curve TYPE-9 warm point water temperature"
       }
     }
   }

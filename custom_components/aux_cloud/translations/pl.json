@@ -186,18 +186,6 @@
       "hp_zone1_water_setpoint": {
         "name": "Zadana temperatura CO"
       },
-      "hp_curve9_cold_outdoor": {
-        "name": "Krzywa Typ9 punkt zimny temperatura zewnętrzna"
-      },
-      "hp_curve9_cold_water": {
-        "name": "Krzywa Typ9 punkt zimny zasilanie"
-      },
-      "hp_curve9_warm_outdoor": {
-        "name": "Krzywa Typ9 punkt ciepły temperatura zewnętrzna"
-      },
-      "hp_curve9_warm_water": {
-        "name": "Krzywa Typ9 punkt ciepły zasilanie"
-      },
       "hp_error_code": {
         "name": "Kod błędu"
       },
@@ -350,6 +338,18 @@
     "number": {
       "aux_power_limit_percentage": {
         "name": "Procent ograniczenia mocy"
+      },
+      "hp_curve9_cold_outdoor": {
+        "name": "Krzywa Typ9 punkt zimny temperatura zewnętrzna"
+      },
+      "hp_curve9_cold_water": {
+        "name": "Krzywa Typ9 punkt zimny zasilanie"
+      },
+      "hp_curve9_warm_outdoor": {
+        "name": "Krzywa Typ9 punkt ciepły temperatura zewnętrzna"
+      },
+      "hp_curve9_warm_water": {
+        "name": "Krzywa Typ9 punkt ciepły zasilanie"
       }
     }
   }

@@ -37,6 +37,8 @@ from .const import (
 from .devices import (
     HP_COMMON_STATES,
     HP_HARDWARE_VERSION,
+    HP_PARAMS_OPERATE,
+    HP_PARAMS_OPERATE_LENGTH,
     HP_SOFTWARE_VERSION,
     HP_STATUS_QUERY,
     DeviceType,
@@ -229,6 +231,45 @@ class AuxCloudCoordinator(DataUpdateCoordinator[CoordinatorData]):
             # the requested values; later device pushes remain authoritative.
             if self._state.confirm_command(token, params):
                 self._publish_devices()
+
+    async def async_set_params_operate_byte(
+        self, endpoint_id: str, index: int, value: int
+    ) -> None:
+        """Change one byte of the settings block (params_operate) and verify it.
+
+        The block also carries installer settings, so it is re-read right before
+        the write, only the requested byte changes, the write goes over HTTP (the
+        transport tested against the unit) and the result is read back.
+        """
+        async with self._command_locks.setdefault(endpoint_id, asyncio.Lock()):
+            device = self.get_device_by_endpoint_id(endpoint_id)
+            if device is None:
+                raise AuxApiError("AUX Cloud device is no longer available")
+            current = (
+                await self.api.get_device_params(device, ["ver", HP_PARAMS_OPERATE])
+            ).get(HP_PARAMS_OPERATE)
+            try:
+                raw = bytearray.fromhex(current) if isinstance(current, str) else None
+            except ValueError:
+                raw = None
+            if raw is None or len(raw) != HP_PARAMS_OPERATE_LENGTH or index >= len(raw):
+                raise AuxApiError("Unexpected AUX settings block; nothing was sent")
+            raw[index] = value & 0xFF
+            wanted = raw.hex()
+            if wanted != current:
+                set_http = getattr(self.api, "set_device_params_http", None)
+                if set_http is not None:
+                    await set_http(device, {HP_PARAMS_OPERATE: wanted})
+                else:
+                    await self.api.set_device_params(device, {HP_PARAMS_OPERATE: wanted})
+                confirmed = (
+                    await self.api.get_device_params(device, ["ver", HP_PARAMS_OPERATE])
+                ).get(HP_PARAMS_OPERATE)
+                if confirmed != wanted:
+                    raise AuxApiError("AUX did not confirm the settings change")
+            self._handle_websocket_updates(
+                (DeviceUpdate(endpoint_id, {HP_PARAMS_OPERATE: wanted}),)
+            )
 
     @callback
     def _handle_websocket_updates(self, updates: tuple[DeviceUpdate, ...]) -> None:
