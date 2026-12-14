@@ -350,6 +350,9 @@
       },
       "hp_curve9_warm_water": {
         "name": "Krzywa Typ9 punkt ciepły zasilanie"
+      },
+      "hp_dhw_restart_diff": {
+        "name": "Histereza CWU"
       }
     }
   }

@@ -156,7 +156,10 @@ HP_CURVE9_BYTE_INDEX = {
     HP_CURVE9_COLD_OUTDOOR: 47,
     HP_CURVE9_WARM_OUTDOOR: 48,
 }
-_PO_CURVE9_BYTES = HP_CURVE9_BYTE_INDEX
+# Hysteresis for restarting DHW heating (installer setting dTSDHW_ON): heating starts
+# when the tank falls this many degrees below its target. Byte confirmed on
+# 2026-12-12 by changing it 5 -> 8 on the wired controller.
+HP_DHW_RESTART_DIFF = "hp_dhw_restart_diff"
 # Length of the params_operate block seen on ACHP-H12/5R2HA-M; writes refuse other sizes.
 HP_PARAMS_OPERATE_LENGTH = 204
 # Accepted ranges (C) for curve points written from Home Assistant: outdoor within
@@ -167,6 +170,9 @@ HP_CURVE9_LIMITS = {
     HP_CURVE9_COLD_WATER: (20, 60),
     HP_CURVE9_WARM_WATER: (20, 60),
 }
+# Every params_operate byte Home Assistant reads or writes, and the accepted range.
+HP_PARAMS_OPERATE_BYTES = {**HP_CURVE9_BYTE_INDEX, HP_DHW_RESTART_DIFF: 59}
+HP_PARAMS_OPERATE_LIMITS = {**HP_CURVE9_LIMITS, HP_DHW_RESTART_DIFF: (2, 10)}
 HP_POWER_HEATING = "hp_power_heating"
 HP_POWER_HOT_WATER = "hp_power_hot_water"
 # Key kept from the earlier estimate so the entity keeps its id and history.
@@ -866,13 +872,15 @@ def decode_v3_hp_heating_curve(params: Mapping[str, Any]) -> int | None:
     return raw[1] if raw[0] == 1 else 0
 
 
-def decode_v3_hp_curve9(params: Mapping[str, Any], key: str) -> int | None:
-    """Decode one point of the user-defined heating curve (TYPE-9), in C.
+def decode_v3_hp_params_operate_byte(
+    params: Mapping[str, Any], key: str
+) -> int | None:
+    """Decode one known setting from the params_operate block, in C.
 
-    Outdoor temperatures are signed bytes; water temperatures are plain bytes.
+    Values are signed bytes (outdoor temperatures can be negative).
     """
     value = params.get(HP_PARAMS_OPERATE)
-    index = _PO_CURVE9_BYTES.get(key)
+    index = HP_PARAMS_OPERATE_BYTES.get(key)
     if not isinstance(value, str) or index is None:
         return None
     try:

@@ -19,10 +19,12 @@ from .devices import (
     HP_CURVE9_BYTE_INDEX,
     HP_CURVE9_COLD_OUTDOOR,
     HP_CURVE9_COLD_WATER,
-    HP_CURVE9_LIMITS,
     HP_CURVE9_WARM_OUTDOOR,
     HP_CURVE9_WARM_WATER,
-    decode_v3_hp_curve9,
+    HP_DHW_RESTART_DIFF,
+    HP_PARAMS_OPERATE_BYTES,
+    HP_PARAMS_OPERATE_LIMITS,
+    decode_v3_hp_params_operate_byte,
     is_v3_heat_pump,
 )
 from .entity import BaseEntity, setup_dynamic_entities, supported_entity_descriptions
@@ -41,7 +43,7 @@ POWER_LIMIT_DESCRIPTION = NumberEntityDescription(
 
 def _curve9_description(key: str) -> NumberEntityDescription:
     """Describe one editable point of the user-defined heating curve (TYPE-9)."""
-    low, high = HP_CURVE9_LIMITS[key]
+    low, high = HP_PARAMS_OPERATE_LIMITS[key]
     return NumberEntityDescription(
         key=key,
         translation_key=key,
@@ -63,6 +65,18 @@ CURVE9_DESCRIPTIONS = tuple(
         HP_CURVE9_WARM_OUTDOOR,
         HP_CURVE9_WARM_WATER,
     )
+)
+
+
+DHW_RESTART_DIFF_DESCRIPTION = NumberEntityDescription(
+    key=HP_DHW_RESTART_DIFF,
+    translation_key=HP_DHW_RESTART_DIFF,
+    native_unit_of_measurement=UnitOfTemperature.CELSIUS,
+    native_min_value=HP_PARAMS_OPERATE_LIMITS[HP_DHW_RESTART_DIFF][0],
+    native_max_value=HP_PARAMS_OPERATE_LIMITS[HP_DHW_RESTART_DIFF][1],
+    native_step=1,
+    mode=NumberMode.BOX,
+    entity_category=EntityCategory.CONFIG,
 )
 
 
@@ -90,6 +104,11 @@ async def async_setup_entry(
                 AuxCurve9NumberEntity(coordinator, device["endpointId"], description)
                 for description in CURVE9_DESCRIPTIONS
             )
+            entities.append(
+                AuxParamsOperateNumberEntity(
+                    coordinator, device["endpointId"], DHW_RESTART_DIFF_DESCRIPTION
+                )
+            )
         return entities
 
     setup_dynamic_entities(entry, coordinator, async_add_entities, entities_for_device)
@@ -109,30 +128,55 @@ class AuxNumberEntity(BaseEntity, NumberEntity):
         await self._set_device_params({self.entity_description.key: int(value)})
 
 
-class AuxCurve9NumberEntity(BaseEntity, NumberEntity):
-    """One point of the user-defined heating curve, stored in params_operate."""
+class AuxParamsOperateNumberEntity(BaseEntity, NumberEntity):
+    """One confirmed setting stored as a byte of the params_operate block."""
 
     @property
     def native_value(self) -> int | None:
-        """Return the point decoded from the settings block."""
-        return decode_v3_hp_curve9(self._get_device_params(), self.entity_description.key)
+        """Return the setting decoded from the settings block."""
+        return decode_v3_hp_params_operate_byte(
+            self._get_device_params(), self.entity_description.key
+        )
 
     @property
     def available(self) -> bool:
         """Report unavailable until the settings block has been read."""
         return super().available and self.native_value is not None
 
+    def _validate(self, new: int) -> None:
+        """Reject a value that the setting must not take."""
+        low, high = HP_PARAMS_OPERATE_LIMITS[self.entity_description.key]
+        if not low <= new <= high:
+            raise ServiceValidationError(f"Value must be between {low} and {high}")
+
     async def async_set_native_value(self, value: float) -> None:
-        """Write the point after checking it keeps the curve well-formed."""
-        key = self.entity_description.key
+        """Write the setting (one byte) and verify it."""
         new = int(round(value))
+        self._validate(new)
+        try:
+            await self.coordinator.async_set_params_operate_byte(
+                self._device_id,
+                HP_PARAMS_OPERATE_BYTES[self.entity_description.key],
+                new,
+            )
+        except AuxApiError as err:
+            raise HomeAssistantError(str(err)) from err
+
+
+class AuxCurve9NumberEntity(AuxParamsOperateNumberEntity):
+    """One point of the user-defined heating curve, stored in params_operate."""
+
+    def _validate(self, new: int) -> None:
+        """Check the new point keeps the curve well-formed."""
+        super()._validate(new)
         params = self._get_device_params()
         points = {
-            point: decode_v3_hp_curve9(params, point) for point in HP_CURVE9_BYTE_INDEX
+            point: decode_v3_hp_params_operate_byte(params, point)
+            for point in HP_CURVE9_BYTE_INDEX
         }
         if any(point is None for point in points.values()):
             raise HomeAssistantError("Curve points are not known yet; try again later")
-        points[key] = new
+        points[self.entity_description.key] = new
         if points[HP_CURVE9_COLD_OUTDOOR] >= points[HP_CURVE9_WARM_OUTDOOR]:
             raise ServiceValidationError(
                 "The cold point outdoor temperature must be lower than the warm one"
@@ -141,9 +185,3 @@ class AuxCurve9NumberEntity(BaseEntity, NumberEntity):
             raise ServiceValidationError(
                 "The cold point water temperature must not be lower than the warm one"
             )
-        try:
-            await self.coordinator.async_set_params_operate_byte(
-                self._device_id, HP_CURVE9_BYTE_INDEX[key], new
-            )
-        except AuxApiError as err:
-            raise HomeAssistantError(str(err)) from err

@@ -365,6 +365,9 @@
       },
       "hp_curve9_warm_water": {
         "name": "Curve TYPE-9 warm point water temperature"
+      },
+      "hp_dhw_restart_diff": {
+        "name": "DHW restart hysteresis (dTSDHW_ON)"
       }
     }
   }
