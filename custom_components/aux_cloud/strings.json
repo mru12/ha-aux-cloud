@@ -355,16 +355,16 @@
         "name": "Power Limit Percentage"
       },
       "hp_curve9_cold_outdoor": {
-        "name": "Curve TYPE-9 cold point outdoor temperature"
+        "name": "User-defined curve cold point outdoor temperature"
       },
       "hp_curve9_cold_water": {
-        "name": "Curve TYPE-9 cold point water temperature"
+        "name": "User-defined curve cold point water temperature"
       },
       "hp_curve9_warm_outdoor": {
-        "name": "Curve TYPE-9 warm point outdoor temperature"
+        "name": "User-defined curve warm point outdoor temperature"
       },
       "hp_curve9_warm_water": {
-        "name": "Curve TYPE-9 warm point water temperature"
+        "name": "User-defined curve warm point water temperature"
       },
       "hp_dhw_restart_diff": {
         "name": "DHW restart hysteresis (dTSDHW_ON)"

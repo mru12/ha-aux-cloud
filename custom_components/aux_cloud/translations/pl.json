@@ -340,16 +340,16 @@
         "name": "Procent ograniczenia mocy"
       },
       "hp_curve9_cold_outdoor": {
-        "name": "Krzywa Typ9 punkt zimny temperatura zewnętrzna"
+        "name": "Krzywa użytkownika punkt zimny temperatura zewnętrzna"
       },
       "hp_curve9_cold_water": {
-        "name": "Krzywa Typ9 punkt zimny zasilanie"
+        "name": "Krzywa użytkownika punkt zimny zasilanie"
       },
       "hp_curve9_warm_outdoor": {
-        "name": "Krzywa Typ9 punkt ciepły temperatura zewnętrzna"
+        "name": "Krzywa użytkownika punkt ciepły temperatura zewnętrzna"
       },
       "hp_curve9_warm_water": {
-        "name": "Krzywa Typ9 punkt ciepły zasilanie"
+        "name": "Krzywa użytkownika punkt ciepły zasilanie"
       },
       "hp_dhw_restart_diff": {
         "name": "Histereza CWU"
