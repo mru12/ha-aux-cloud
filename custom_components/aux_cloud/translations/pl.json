@@ -227,6 +227,21 @@
       },
       "hp_power_heater": {
         "name": "Pobór mocy - grzałka"
+      },
+      "hp_heating_curve": {
+        "name": "Krzywa grzewcza",
+        "state": {
+          "manual": "Wyłączona (stała nastawa)",
+          "type_1": "Typ 1",
+          "type_2": "Typ 2",
+          "type_3": "Typ 3",
+          "type_4": "Typ 4",
+          "type_5": "Typ 5",
+          "type_6": "Typ 6",
+          "type_7": "Typ 7",
+          "type_8": "Typ 8",
+          "user_defined": "Krzywa użytkownika"
+        }
       }
     },
     "water_heater": {

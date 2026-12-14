@@ -171,6 +171,14 @@ HP_CURVE9_LIMITS = {
     HP_CURVE9_WARM_WATER: (25, 60),
 }
 # Every params_operate byte Home Assistant reads or writes, and the accepted range.
+HP_HEATING_CURVE = "hp_heating_curve"
+HP_HEATING_CURVE_MANUAL = "manual"
+HP_HEATING_CURVE_USER_DEFINED = "user_defined"
+HP_HEATING_CURVE_STATES = (
+    HP_HEATING_CURVE_MANUAL,
+    *(f"type_{number}" for number in range(1, 9)),
+    HP_HEATING_CURVE_USER_DEFINED,
+)
 HP_PARAMS_OPERATE_BYTES = {**HP_CURVE9_BYTE_INDEX, HP_DHW_RESTART_DIFF: 59}
 HP_PARAMS_OPERATE_LIMITS = {**HP_CURVE9_LIMITS, HP_DHW_RESTART_DIFF: (2, 10)}
 HP_POWER_HEATING = "hp_power_heating"
@@ -856,9 +864,10 @@ def decode_v3_hp_heating_curve(params: Mapping[str, Any]) -> int | None:
     """Decode the weather-compensation curve used for space heating.
 
     v3 units pack hp_auto_wtemp as heating (enabled, type, timer) followed by
-    the same for cooling. Returns the curve type (1-8 for TYPE-1..TYPE-8),
-    0 when heating follows the manual setpoint, None when unknown. The type
-    byte was matched against the app; enabled = 1 is inferred.
+    the same for cooling. Returns the curve type (1-8 for TYPE-1..TYPE-8,
+    9 for the user-defined curve), 0 when heating follows the manual setpoint,
+    None when unknown. Confirmed on 2026-12-14: enabling the user-defined curve
+    in the app changed the first two bytes from 00 01 to 01 09.
     """
     value = params.get(HP_HEATER_AUTO_WATER_TEMP)
     if not isinstance(value, str):
@@ -870,6 +879,20 @@ def decode_v3_hp_heating_curve(params: Mapping[str, Any]) -> int | None:
     if len(raw) < 2 or raw[0] not in (0, 1):
         return None
     return raw[1] if raw[0] == 1 else 0
+
+
+def decode_v3_hp_heating_curve_state(params: Mapping[str, Any]) -> str | None:
+    """Return the heating curve as an enum state for a read-only sensor."""
+    curve = decode_v3_hp_heating_curve(params)
+    if curve is None:
+        return None
+    if curve == 0:
+        return HP_HEATING_CURVE_MANUAL
+    if curve == 9:
+        return HP_HEATING_CURVE_USER_DEFINED
+    if 1 <= curve <= 8:
+        return f"type_{curve}"
+    return None
 
 
 def decode_v3_hp_params_operate_byte(

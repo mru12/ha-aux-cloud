@@ -230,6 +230,21 @@
       },
       "hp_power_heater": {
         "name": "Power consumption - backup heater"
+      },
+      "hp_heating_curve": {
+        "name": "Heating curve",
+        "state": {
+          "manual": "Off (fixed setpoint)",
+          "type_1": "Type 1",
+          "type_2": "Type 2",
+          "type_3": "Type 3",
+          "type_4": "Type 4",
+          "type_5": "Type 5",
+          "type_6": "Type 6",
+          "type_7": "Type 7",
+          "type_8": "Type 8",
+          "user_defined": "User defined"
+        }
       }
     },
     "water_heater": {
