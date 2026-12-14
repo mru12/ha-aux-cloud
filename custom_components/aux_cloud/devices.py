@@ -162,13 +162,13 @@ HP_CURVE9_BYTE_INDEX = {
 HP_DHW_RESTART_DIFF = "hp_dhw_restart_diff"
 # Length of the params_operate block seen on ACHP-H12/5R2HA-M; writes refuse other sizes.
 HP_PARAMS_OPERATE_LENGTH = 204
-# Accepted ranges (C) for curve points written from Home Assistant: outdoor within
-# the unit's heating range (Tao_HMIN -25 .. Tao_HMAX 35), water within 20..60.
+# Ranges (C) the controller accepts for user-defined curve points: outdoor
+# -35..35, water 25..60; also Tao_H > Tao_L and Tset_H > Tset_L.
 HP_CURVE9_LIMITS = {
-    HP_CURVE9_COLD_OUTDOOR: (-25, 35),
-    HP_CURVE9_WARM_OUTDOOR: (-25, 35),
-    HP_CURVE9_COLD_WATER: (20, 60),
-    HP_CURVE9_WARM_WATER: (20, 60),
+    HP_CURVE9_COLD_OUTDOOR: (-35, 35),
+    HP_CURVE9_WARM_OUTDOOR: (-35, 35),
+    HP_CURVE9_COLD_WATER: (25, 60),
+    HP_CURVE9_WARM_WATER: (25, 60),
 }
 # Every params_operate byte Home Assistant reads or writes, and the accepted range.
 HP_PARAMS_OPERATE_BYTES = {**HP_CURVE9_BYTE_INDEX, HP_DHW_RESTART_DIFF: 59}

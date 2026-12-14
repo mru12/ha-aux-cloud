@@ -181,7 +181,7 @@ class AuxCurve9NumberEntity(AuxParamsOperateNumberEntity):
             raise ServiceValidationError(
                 "The cold point outdoor temperature must be lower than the warm one"
             )
-        if points[HP_CURVE9_COLD_WATER] < points[HP_CURVE9_WARM_WATER]:
+        if points[HP_CURVE9_COLD_WATER] <= points[HP_CURVE9_WARM_WATER]:
             raise ServiceValidationError(
-                "The cold point water temperature must not be lower than the warm one"
+                "The cold point water temperature must be higher than the warm one"
             )
